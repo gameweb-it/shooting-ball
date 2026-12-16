@@ -1,8 +1,17 @@
 /* Shooting Ball — PewPlay original. Defend the core in the centre:
-   aim with the pointer, hold to shoot the shapes rushing in. */
+   aim with the pointer, hold to shoot the shapes rushing in.
+   Zero-bar shell in the game's own colours (midnight indigo arena,
+   coral, teal, gold, cream panels): mode panel top-left, big score
+   top-centre, red fullscreen + pause/sound top-right. The arena fills
+   the whole screen; enemy speed scales with the smaller side so the
+   time-to-core stays fair on a phone. Direct touch aim-and-hold, no
+   extra buttons; desktop mouse aims, hold fires. */
 (function () {
   'use strict';
   var W = 960, H = 600, CX = W / 2, CY = H / 2, CORE_R = 26;
+  function arenaScale() { return Math.max(0.6, Math.min(1, Math.min(W, H) / 600)); }
+  var STARS = [];
+  for (var si = 0; si < 110; si++) STARS.push({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 1.7, ph: Math.random() * 6.28 });
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
   var $ = function (id) { return document.getElementById(id); };
@@ -104,7 +113,7 @@
     enemies.push({
       type: type, x: p.x, y: p.y, angle: angle, dist: d,
       r: T.r, hp: T.hp, maxHp: T.hp,
-      speed: rand(T.speed[0], T.speed[1]) * speedScale,
+      speed: rand(T.speed[0], T.speed[1]) * speedScale * arenaScale(),
       wob: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI * 2, flash: 0
     });
   }
@@ -123,14 +132,29 @@
     shake = 0; invuln = 0; milestone = 30; keys = {};
     queueSpawn('orb'); queueSpawn('orb');
   }
+  function syncChrome() {
+    var inGame = state !== 'start';
+    $('hud-mode').classList.toggle('hidden', !inGame);
+    $('scoreboard').classList.toggle('hidden', !inGame);
+    $('log').classList.toggle('hidden', !inGame);
+    $('btn-pause').classList.toggle('hidden', !(state === 'play' || state === 'pause'));
+    if (!inGame) $('banner').classList.add('hidden');
+  }
   function start() {
     reset();
     state = 'play';
     $('start').classList.add('hidden');
     $('overlay').classList.add('hidden');
-    $('play').classList.remove('hidden');
+    $('pause-overlay').classList.add('hidden');
     log('Aim with the pointer, hold to shoot. Do not let anything touch the core!');
-    syncHud();
+    syncHud(); syncChrome(); resize();
+  }
+  function openMenu() {
+    state = 'start'; firing = false;
+    $('overlay').classList.add('hidden');
+    $('pause-overlay').classList.add('hidden');
+    $('start').classList.remove('hidden');
+    syncRecord(); syncChrome();
   }
   function gameOver() {
     state = 'over'; firing = false;
@@ -152,11 +176,21 @@
       '<dt>Accuracy</dt><dd>' + (shots ? Math.round(100 * hits / shots) : 0) + '%</dd>';
     $('overlay').classList.remove('hidden');
     log('Game over. Score ' + score + '.');
-    syncRecord();
+    syncRecord(); syncChrome();
   }
   function pause(on) {
-    if (on && state === 'play') { state = 'pause'; log('Paused. Esc or P to resume.'); banner('Paused'); }
-    else if (!on && state === 'pause') { state = 'play'; log('Back to the defence!'); }
+    if (on && state === 'play') {
+      state = 'pause'; firing = false;
+      $('pause-text').textContent = 'Score ' + score + ' · ' + hearts + (hearts === 1 ? ' heart' : ' hearts') +
+        ' · ' + time.toFixed(1) + 's held. The shapes are frozen mid-rush; Esc or P resumes too.';
+      $('pause-overlay').classList.remove('hidden');
+      log('Paused. Esc or P to resume.');
+    } else if (!on && state === 'pause') {
+      state = 'play';
+      $('pause-overlay').classList.add('hidden');
+      log('Back to the defence!');
+    }
+    syncChrome();
   }
 
   /* ---------- combat ---------- */
@@ -185,7 +219,7 @@
         var d = Math.max(120, e.dist - 6);
         enemies.push({
           type: 'orb', x: CX + Math.cos(a) * d, y: CY + Math.sin(a) * d, angle: a, dist: d,
-          r: 12, hp: 1, maxHp: 1, speed: rand(66, 84) * MODES[mode].speed,
+          r: 12, hp: 1, maxHp: 1, speed: rand(66, 84) * MODES[mode].speed * arenaScale(),
           wob: Math.random() * 6.28, rot: 0, flash: 0
         });
       });
@@ -354,29 +388,43 @@
   function draw() {
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     ctx.clearRect(0, 0, W, H);
-    var g = ctx.createRadialGradient(CX, CY, 40, CX, CY, 560);
+    var g = ctx.createRadialGradient(CX, CY, 40, CX, CY, Math.max(W, H) * 0.72);
     if (light) { g.addColorStop(0, '#2a3270'); g.addColorStop(1, '#171d4a'); }
-    else { g.addColorStop(0, '#1b2150'); g.addColorStop(1, '#0d1129'); }
+    else { g.addColorStop(0, '#1e2456'); g.addColorStop(1, '#0b0f27'); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    /* faint coral / teal nebula in opposite corners + starfield */
+    [[W * 0.12, H * 0.16, 'rgba(255,107,94,.13)'], [W * 0.88, H * 0.84, 'rgba(46,230,200,.11)']].forEach(function (nb) {
+      var ng = ctx.createRadialGradient(nb[0], nb[1], 10, nb[0], nb[1], Math.min(W, H) * 0.55);
+      ng.addColorStop(0, nb[2]); ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+    });
+    STARS.forEach(function (st) {
+      ctx.globalAlpha = reduced ? 0.5 : 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(time * 1.7 + st.ph));
+      ctx.fillStyle = '#dfe6ff';
+      ctx.beginPath(); ctx.arc(st.x * W, st.y * H, st.r, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
 
     ctx.save();
     if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
 
-    // range rings + spokes
-    [110, 210, 310].forEach(function (r, idx) {
+    // range rings + spokes, scaled to the smaller side of the arena
+    var rs = Math.max(0.5, Math.min(1.2, Math.min(W, H) / 600));
+    [110, 210, 310].forEach(function (r0, idx) {
+      var r = r0 * rs;
       ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7);
-      ctx.strokeStyle = idx === 0 && enemies.some(function (e) { return e.dist < 150; })
-        ? 'rgba(255,107,94,.85)' : 'rgba(124,92,255,.34)';
+      ctx.strokeStyle = idx === 0 && enemies.some(function (e) { return e.dist < 150 * rs + 30; })
+        ? 'rgba(255,107,94,.9)' : idx === 0 ? 'rgba(255,107,94,.55)' : 'rgba(126,140,255,.34)';
       ctx.lineWidth = idx === 0 ? 2.4 : 1.6;
       ctx.setLineDash(idx === 0 ? [7, 7] : [3, 9]);
       ctx.stroke(); ctx.setLineDash([]);
     });
-    ctx.strokeStyle = 'rgba(124,92,255,.16)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(126,140,255,.15)'; ctx.lineWidth = 1.4;
     for (var i = 0; i < 12; i++) {
       var a = i * Math.PI / 6 + (reduced ? 0 : time * 0.02);
       ctx.beginPath();
       ctx.moveTo(CX + Math.cos(a) * 44, CY + Math.sin(a) * 44);
-      ctx.lineTo(CX + Math.cos(a) * 540, CY + Math.sin(a) * 540);
+      ctx.lineTo(CX + Math.cos(a) * Math.max(W, H) * 0.75, CY + Math.sin(a) * Math.max(W, H) * 0.75);
       ctx.stroke();
     }
 
@@ -452,25 +500,24 @@
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    if (state === 'pause') {
-      ctx.fillStyle = 'rgba(10,12,34,.55)'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#ffffff'; ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Paused', CX, CY - 6);
-      ctx.font = '600 16px system-ui, sans-serif';
-      ctx.fillText('Esc or P to resume', CX, CY + 26);
-    }
   }
 
   function syncHud() {
     $('stat-score').textContent = score;
-    $('stat-hearts').textContent = hearts > 0 ? new Array(hearts + 1).join('♥') : '—';
+    var maxH = MODES[mode].hearts;
+    $('stat-hearts').textContent = hearts > 0
+      ? new Array(hearts + 1).join('♥') + new Array(maxH - hearts + 1).join('♡') : '—';
     $('stat-streak').textContent = streak;
     $('stat-time').textContent = time.toFixed(1) + 's';
+    $('hud-mode-name').textContent = MODES[mode].label + ' defence';
+    $('hud-mode-sub').textContent = 'Hold the centre' +
+      (best[mode] > 0 ? ' · best ' + best[mode] : '') +
+      (MODES[mode].mult > 1 ? ' · score ×' + MODES[mode].mult : '');
   }
   function syncRecord() {
     var parts = Object.keys(MODES).filter(function (m) { return best[m] > 0; })
       .map(function (m) { return MODES[m].label + ' best ' + best[m]; });
-    $('record').textContent = parts.length ? '🏆 ' + parts.join(' · ') : 'No defence on record yet — be the first legend of the centre.';
+    $('record').textContent = parts.length ? 'Best defences: ' + parts.join(' · ') : 'No defence on record yet — be the first legend of the centre.';
   }
   function syncModeButtons() {
     document.querySelectorAll('[data-mode]').forEach(function (b) {
@@ -490,26 +537,35 @@
     var r = canvas.getBoundingClientRect();
     return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height };
   }
+  var activePointer = null;
   canvas.addEventListener('pointermove', function (ev) {
+    if (activePointer !== null && ev.pointerId !== activePointer) return;
     var p = pointerPos(ev);
     if (Math.hypot(p.x - CX, p.y - CY) > 12) aim = Math.atan2(p.y - CY, p.x - CX);
   });
   canvas.addEventListener('pointerdown', function (ev) {
-    if (state !== 'play') return;
+    if (state !== 'play' || activePointer !== null) return;
     ev.preventDefault();
+    activePointer = ev.pointerId;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
     var p = pointerPos(ev);
     if (Math.hypot(p.x - CX, p.y - CY) > 12) aim = Math.atan2(p.y - CY, p.x - CX);
     firing = true;
     fire(); fireT = 0.16; // a quick tap always shoots
   });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
-    canvas.addEventListener(t, function () { if (!keys.Space) firing = false; });
+  ['pointerup', 'pointercancel'].forEach(function (t) {
+    canvas.addEventListener(t, function (ev) {
+      if (ev.pointerId !== activePointer) return;
+      activePointer = null;
+      if (!keys.Space) firing = false;
+    });
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.code === 'Space') { ev.preventDefault(); if (state === 'play') keys.Space = true; }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(ev.code) >= 0) ev.preventDefault();
     keys[ev.code] = true;
     if (ev.code === 'Escape' || ev.code === 'KeyP') {
+      if (ev.code === 'Escape' && fsElement()) return;   // Esc leaves fullscreen, no pause
       if (state === 'play') pause(true); else if (state === 'pause') pause(false);
     }
     if (ev.code === 'KeyM') { muted = !muted; lsSet('muted', muted ? '1' : '0'); syncSound(); }
@@ -528,17 +584,53 @@
       lsSet('mode', mode); syncModeButtons();
     });
   });
-  $('btn-play').addEventListener('click', start);
-  $('ov-main').addEventListener('click', start);
-  $('ov-menu').addEventListener('click', function () {
-    state = 'start';
-    $('overlay').classList.add('hidden');
-    $('play').classList.add('hidden');
-    $('start').classList.remove('hidden');
-    syncRecord();
+  $('btn-play').addEventListener('click', function (e) { e.currentTarget.blur(); start(); });
+  $('ov-main').addEventListener('click', function (e) { e.currentTarget.blur(); start(); });
+  $('ov-menu').addEventListener('click', function (e) { e.currentTarget.blur(); openMenu(); });
+  $('pause-resume').addEventListener('click', function (e) { e.currentTarget.blur(); pause(false); });
+  $('pause-menu').addEventListener('click', function (e) { e.currentTarget.blur(); openMenu(); });
+  $('btn-pause').addEventListener('click', function (e) { e.currentTarget.blur(); if (state === 'play') pause(true); else if (state === 'pause') pause(false); });
+  $('btn-sound').addEventListener('click', function (e) { e.currentTarget.blur(); muted = !muted; lsSet('muted', muted ? '1' : '0'); syncSound(); });
+
+  /* fullscreen: red button in the game, also in the menu. Safari iPhone
+     has no element fullscreen: button hidden. If the request is refused
+     (iframe without allowfullscreen) it hides too. */
+  var btnFs = $('btn-fullscreen');
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', function () { syncFs(); resize(); });
+  document.addEventListener('webkitfullscreenchange', function () { syncFs(); resize(); });
+  btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
   });
-  $('btn-pause').addEventListener('click', function () { if (state === 'play') pause(true); else if (state === 'pause') pause(false); });
-  $('btn-sound').addEventListener('click', function () { muted = !muted; lsSet('muted', muted ? '1' : '0'); syncSound(); });
+
+  /* the arena is the whole screen */
+  function resize() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
+    CX = W / 2; CY = H / 2;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state !== 'start' && enemies) draw();
+  }
+  window.addEventListener('resize', resize);
 
   /* ---------- main loop ---------- */
   function frame(ts) {
@@ -555,7 +647,7 @@
   }
 
   reset();
-  syncModeButtons(); syncSound(); syncRecord(); syncHud();
+  syncModeButtons(); syncSound(); syncRecord(); syncHud(); syncChrome(); resize();
   requestAnimationFrame(frame);
 
   /* hooks for screenshots/tests */

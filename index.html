@@ -8,47 +8,57 @@
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui/pewplay-estetica.css">
 </head>
 <body>
   <main id="app">
-    <section id="play" class="hidden" aria-label="Shooting Ball game">
-      <header id="head">
-        <div class="stat"><span class="stat-label">Score</span><span id="stat-score" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Hearts</span><span id="stat-hearts" class="stat-value">♥♥</span></div>
-        <div class="stat"><span class="stat-label">Streak</span><span id="stat-streak" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Time</span><span id="stat-time" class="stat-value">0.0s</span></div>
-        <div class="topbar">
-          <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
-          </button>
-          <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </header>
-      <div id="stage">
-        <canvas id="game" width="960" height="600" role="img" aria-label="You are the glowing ball in the centre. Enemy shapes rush in from every edge; aim with the pointer and hold to shoot them before they reach you."></canvas>
-        <div id="banner" class="hidden" aria-hidden="true"></div>
+    <canvas id="game" role="img" aria-label="You are the glowing ball in the centre. Enemy shapes rush in from every edge; aim with the pointer and hold to shoot them before they reach you."></canvas>
+
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-mode-name">Classic defence</div>
+      <div class="mode-sub" id="hud-mode-sub">Hold the centre</div>
+    </div>
+
+    <div id="scoreboard" class="hidden">
+      <div class="sb-side left">
+        <div class="sb-name">Score</div>
+        <div class="sb-score" id="stat-score">0</div>
       </div>
-      <p id="log" aria-live="polite">Aim with the pointer, hold to shoot. Do not let anything touch the core!</p>
-      <p id="hint"><strong>Pointer / touch</strong> aims, <strong>hold</strong> to keep firing. Keyboard: <strong>← →</strong> rotate the barrel, <strong>Space</strong> fires. Coral <strong>● orbs</strong> pop in one hit, amber <strong>▲ shards</strong> are fast, violet <strong>⬢ brutes</strong> shrink over 4 hits, teal <strong>◆ splitters</strong> burst into two. Shoot the gold <strong>★ nova</strong> for +150 — or let it touch you to blast everything on screen. <strong>Esc</strong> pauses, <strong>M</strong> sound.</p>
-    </section>
+      <div class="sb-mid"><span>STREAK <b id="stat-streak">0</b></span><span class="sb-time" id="stat-time">0.0s</span></div>
+      <div class="sb-side right">
+        <div class="sb-name">Hearts</div>
+        <div class="sb-score hearts" id="stat-hearts">♥♥</div>
+      </div>
+    </div>
+
+    <div id="banner" class="hidden" aria-hidden="true"></div>
+    <p id="log" class="hidden" aria-live="polite">Aim with the pointer, hold to shoot. Do not let anything touch the core!</p>
+
+    <div class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
 
     <section id="start" class="pp-start" aria-labelledby="start-title">
       <div class="pp-start-inner">
         <header class="pp-start-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><circle cx="26" cy="26" r="17" fill="none" stroke="#7c5cff" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="26" cy="26" r="7" fill="#f4f7ff"/><circle cx="26" cy="26" r="7" fill="none" stroke="#2ee6c8" stroke-width="2.5"/><path d="M30 22l9-9" stroke="#ff6b5e" stroke-width="3.5" stroke-linecap="round"/><circle cx="10" cy="12" r="4" fill="#ff6b5e"/><path d="M42 40l4 7h-8z" fill="#ffb454"/><path d="M12 42l3-5 3 5-3 5z" fill="#2ee6c8"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><circle cx="26" cy="26" r="17" fill="none" stroke="#2ee6c8" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="26" cy="26" r="7" fill="#f4f7ff"/><circle cx="26" cy="26" r="7" fill="none" stroke="#2ee6c8" stroke-width="2.5"/><path d="M30 22l9-9" stroke="#ff6b5e" stroke-width="3.5" stroke-linecap="round"/><circle cx="10" cy="12" r="4" fill="#ff6b5e"/><path d="M42 40l4 7h-8z" fill="#ffb454"/><path d="M12 42l3-5 3 5-3 5z" fill="#2ee6c8"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Shooting Ball</h1>
-            <p class="pp-start-lead">You are the little glowing ball in the middle of the arena, and everything out there is coming straight for you. Aim, hold, and pop them all before they touch the core.</p>
+            <p class="pp-start-lead">You are the little glowing ball in the middle of the arena, and everything out there is coming straight for you. Aim with the pointer or your finger and hold to keep firing — pop them all before they touch the core. The red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 150" aria-hidden="true"><rect width="480" height="150" fill="#10142e"/><circle cx="240" cy="75" r="34" fill="none" stroke="#7c5cff" stroke-width="3" stroke-dasharray="6 7"/><circle cx="240" cy="75" r="20" fill="none" stroke="#2ee6c8" stroke-width="2.5"/><circle cx="240" cy="75" r="9" fill="#f4f7ff"/><path d="M246 69l26-22" stroke="#ff6b5e" stroke-width="4" stroke-linecap="round"/><circle cx="282" cy="38" r="3.4" fill="#ffe45e"/><circle cx="302" cy="22" r="2.8" fill="#ffe45e"/><circle cx="120" cy="75" r="11" fill="#ff6b5e"/><circle cx="60" cy="52" r="8" fill="#ff6b5e"/><path d="M356 62l11 18h-22z" fill="#ffb454"/><path d="M412 58l13 8-5 15h-16l-5-15z" fill="#9b6bff"/><path d="M168 96l10-13 10 13-10 13z" fill="#2ee6c8"/><path d="M318 102l3 7 7.5 1-5.5 5 1.5 7.5-6.5-3.5-6.5 3.5L313 105l-5.5-5 7.5-1z" fill="#ffe45e"/></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 150" aria-hidden="true"><rect width="480" height="150" fill="#10142e"/><circle cx="240" cy="75" r="34" fill="none" stroke="#2ee6c8" stroke-width="3" stroke-dasharray="6 7"/><circle cx="240" cy="75" r="20" fill="none" stroke="#2ee6c8" stroke-width="2.5"/><circle cx="240" cy="75" r="9" fill="#f4f7ff"/><path d="M246 69l26-22" stroke="#ff6b5e" stroke-width="4" stroke-linecap="round"/><circle cx="282" cy="38" r="3.4" fill="#ffe45e"/><circle cx="302" cy="22" r="2.8" fill="#ffe45e"/><circle cx="120" cy="75" r="11" fill="#ff6b5e"/><circle cx="60" cy="52" r="8" fill="#ff6b5e"/><path d="M356 62l11 18h-22z" fill="#ffb454"/><path d="M412 58l13 8-5 15h-16l-5-15z" fill="#9b6bff"/><path d="M168 96l10-13 10 13-10 13z" fill="#2ee6c8"/><path d="M318 102l3 7 7.5 1-5.5 5 1.5 7.5-6.5-3.5-6.5 3.5L313 105l-5.5-5 7.5-1z" fill="#ffe45e"/></svg>
             <h2 class="pp-mode-title">Hold the centre</h2>
-            <p class="pp-mode-text"><strong>Gentle</strong>: 3 hearts, slower waves. <strong>Classic</strong>: 2 hearts, the pure defence. <strong>Overdrive ×1.5</strong>: 1 heart, faster everything, score and a half.</p>
+            <p class="pp-mode-text"><strong>Gentle</strong>: 3 hearts, slower waves. <strong>Classic</strong>: 2 hearts, the pure defence. <strong>Overdrive ×1.5</strong>: 1 heart, faster everything, score and a half.<br>Coral orbs pop in one hit, amber shards zigzag fast, violet brutes shrink over 4 hits, teal splitters burst into two. Shoot the gold nova for +150 — or let it touch you to blast everything on screen. Keyboard: ← → rotate, Space fires.</p>
             <div class="pp-seg" role="group" aria-label="Mode">
               <button type="button" data-mode="gentle">Gentle</button>
               <button type="button" data-mode="classic">Classic</button>
@@ -64,7 +74,7 @@
     <div id="overlay" class="pp-overlay hidden">
       <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
         <div class="pp-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><circle cx="26" cy="26" r="15" fill="none" stroke="#7c5cff" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="26" cy="26" r="6.5" fill="#f4f7ff"/><path d="M30 22l8-8" stroke="#ff6b5e" stroke-width="3.5" stroke-linecap="round"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><circle cx="26" cy="26" r="15" fill="none" stroke="#2ee6c8" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="26" cy="26" r="6.5" fill="#f4f7ff"/><path d="M30 22l8-8" stroke="#ff6b5e" stroke-width="3.5" stroke-linecap="round"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>
           <h2 id="ov-name" class="pp-title"></h2>
         </div>
@@ -72,12 +82,25 @@
         <dl id="ov-stats"></dl>
         <div class="pp-actions">
           <button id="ov-main" class="pp-btn primary" type="button">Defend again</button>
-          <button id="ov-menu" class="pp-btn ghost" type="button">Back to start</button>
+          <button id="ov-menu" class="pp-btn" type="button">Main menu</button>
+        </div>
+      </div>
+    </div>
+    <div id="pause-overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="pause-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><circle cx="26" cy="26" r="15" fill="none" stroke="#2ee6c8" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="26" cy="26" r="6.5" fill="#f4f7ff"/><path d="M30 22l8-8" stroke="#ff6b5e" stroke-width="3.5" stroke-linecap="round"/></svg>
+          <div class="pp-eyebrow">Paused</div>
+          <h2 id="pause-name" class="pp-title">Hold your fire</h2>
+        </div>
+        <p class="pp-text" id="pause-text">The shapes are frozen mid-rush. Esc or P resumes too.</p>
+        <div class="pp-actions">
+          <button id="pause-resume" class="pp-btn primary" type="button">Resume</button>
+          <button id="pause-menu" class="pp-btn" type="button">Main menu</button>
         </div>
       </div>
     </div>
   </main>
   <script src="game.js"></script>
-  <script src="ui/pewplay-estetica.js"></script>
 </body>
 </html>
